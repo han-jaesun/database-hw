@@ -359,7 +359,7 @@ code/chapter07/04_course_project_validation.sql
 
 ### 증거 화면
 
-![STEP 04 validation PASS](./step08_validation.png)
+![STEP 04 validation PASS](./step08_vaildation.png)
 
 ---
 
