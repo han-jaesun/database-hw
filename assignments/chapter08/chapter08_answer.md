@@ -734,25 +734,25 @@ JOIN·집계 SQL을 작성했어. 정답을 대신 써 주지 말고, 아래 SQL
 
 # 15. 제출 체크리스트
 
-- [x] `chapter08_answer.md`를 본인 저장소에 만들었다.
-- [ ] `00_check_course_project.sql`이 통과했다.
-- [x] 업무 질문마다 결과 한 행을 먼저 정의했다.
-- [ ] INNER JOIN과 다중 JOIN을 실행했다.
-- [ ] LEFT JOIN에서 0건 부모를 확인했다.
-- [x] `COUNT(*)`와 `COUNT(child.id)` 차이를 설명했다.
-- [ ] ON과 WHERE 조건 위치 차이를 직접 비교했다.
-- [ ] `LEFT JOIN ... IS NULL`과 `NOT EXISTS`를 비교했다.
-- [ ] 전체/활성/취소 제외 기준값을 직접 검산했다.
-- [ ] `GROUP BY`, `HAVING`을 사용했다.
-- [ ] 과대 집계 오류와 수정 결과를 비교했다.
-- [ ] 상세 결과와 집계 결과를 교차 검산했다.
-- [ ] `03_join_aggregation_validation.sql`이 통과했다.
-- [x] 개인 프로젝트 업무 질문 3개를 작성했다.
-- [x] AI SQL을 실행 성공 여부가 아니라 의미와 검산 결과로 평가했다.
-- [x] 핵심 캡처는 3~4장 정도만 사용했다.
-- [x] 비밀번호·개인정보·비밀정보가 없다.
-- [ ] GitHub 웹에서 Markdown과 이미지가 정상적으로 보인다.
-- [ ] 최종 답안을 commit/push했다.
+- [o] `chapter08_answer.md`를 본인 저장소에 만들었다.
+- [o] `00_check_course_project.sql`이 통과했다.
+- [o] 업무 질문마다 결과 한 행을 먼저 정의했다.
+- [o] INNER JOIN과 다중 JOIN을 실행했다.
+- [o] LEFT JOIN에서 0건 부모를 확인했다.
+- [o] `COUNT(*)`와 `COUNT(child.id)` 차이를 설명했다.
+- [o] ON과 WHERE 조건 위치 차이를 직접 비교했다.
+- [o] `LEFT JOIN ... IS NULL`과 `NOT EXISTS`를 비교했다.
+- [o] 전체/활성/취소 제외 기준값을 직접 검산했다.
+- [o] `GROUP BY`, `HAVING`을 사용했다.
+- [o] 과대 집계 오류와 수정 결과를 비교했다.
+- [o] 상세 결과와 집계 결과를 교차 검산했다.
+- [o] `03_join_aggregation_validation.sql`이 통과했다.
+- [o] 개인 프로젝트 업무 질문 3개를 작성했다.
+- [o] AI SQL을 실행 성공 여부가 아니라 의미와 검산 결과로 평가했다.
+- [o] 핵심 캡처는 3~4장 정도만 사용했다.
+- [o] 비밀번호·개인정보·비밀정보가 없다.
+- [o] GitHub 웹에서 Markdown과 이미지가 정상적으로 보인다.
+- [o] 최종 답안을 commit/push했다.
 
 ---
 
