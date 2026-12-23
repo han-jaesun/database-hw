@@ -601,31 +601,50 @@ Chapter 08 join and aggregation validation passed
 # 12. 개인 프로젝트 업무 질문 3개 만들기
 
 Chapter 07에서 작성한 개인 프로젝트(SmartBankCore)를 사용합니다.
+실행 환경: 본인 PC PostgreSQL 18, 데이터베이스 `smartbank` (schema `public`), 2026-12-23 실행.
 
 | 질문 ID | 업무 질문 | 결과 한 행 | 포함/제외 범위 | JOIN 경로 | 집계 대상 | 검산 방법 |
 | --- | --- | --- | --- | --- | --- | --- |
-| P08-Q01 | 고객별로 계좌가 몇 개이고 총 잔액은 얼마인가? 계좌가 없는 고객도 보고 싶다. | 고객 한 명 | 모든 고객 포함, 계좌 상태 제한 없음 | customers LEFT JOIN accounts (accounts.customer_id = customers.id) | COUNT(a.account_no), SUM(a.balance) | 고객별 잔액 합 = accounts 전체 잔액 합, 고객별 계좌 수 합 = accounts 행 수 |
-| P08-Q02 | 상품별로 계좌 수·예치 잔액과 대출 건수·대출 잔액은 얼마인가? | 상품 한 개 | 판매 중지 상품도 포함(0으로 표시) | products 기준, 계좌와 대출은 각각 서브쿼리로 집계 | COUNT·SUM(accounts), COUNT·SUM(loans) | 상품별 계좌 수 합 = accounts 행 수, 대출 건수 합 = loans 행 수 |
+| P08-Q01 | 고객별로 계좌가 몇 개이고 총 잔액은 얼마인가? 계좌가 없는 고객도 보고 싶다. | 고객 한 명 | 모든 고객 포함, 계좌 상태 제한 없음 | customers LEFT JOIN accounts (accounts.customer_id = customers.customer_id) | COUNT(a.account_no), SUM(a.balance) | 고객별 계좌 수 합 = accounts 행 수, 고객별 잔액 합 = accounts 전체 잔액 합 |
+| P08-Q02 | 상품별로 계좌 수·예치 잔액과 대출 건수·대출 잔액은 얼마인가? | 상품 한 개 | 계좌·대출이 없는 상품도 포함(0으로 표시) | products 기준, 계좌와 대출은 각각 서브쿼리로 집계 | COUNT·SUM(accounts), COUNT·SUM(loans) | 상품별 계좌 수 합 = accounts 행 수, 대출 건수 합 = loans 행 수 |
 | P08-Q03 | 거래가 한 건도 없는 계좌는 어느 것인가? | 계좌 한 개 | 모든 계좌 | accounts LEFT JOIN transactions (transactions.account_no = accounts.account_no) | 없음 (IS NULL 찾기) | NOT EXISTS 결과와 같은지, 거래 있는 계좌 수 + 없는 계좌 수 = 전체 계좌 수 |
-
-> 개인 프로젝트 DB(SmartBankCore)는 이 과제의 실습 DB와 별개이고 이번 과제에서는 실행하지 않았습니다. 아래 SQL은 **미실행 초안**이며, 열 이름 중 일부(예: transactions.id, loans.product_code)는 실제 스키마와 대조가 필요합니다.
 
 ## 12-1. 질문 1 SQL
 
 ```sql
-SELECT c.id AS customer_id,
+SELECT c.customer_id,
        COUNT(a.account_no) AS account_count,
        COALESCE(SUM(a.balance), 0) AS total_balance
 FROM customers AS c
-LEFT JOIN accounts AS a ON a.customer_id = c.id
-GROUP BY c.id
-ORDER BY c.id;
+LEFT JOIN accounts AS a ON a.customer_id = c.customer_id
+GROUP BY c.customer_id
+ORDER BY c.customer_id;
+```
+
+검산 SQL:
+
+```sql
+SELECT COUNT(*) AS customer_rows,
+       SUM(account_count) AS sum_account_count,
+       (SELECT COUNT(*) FROM accounts) AS accounts_rows,
+       SUM(total_balance) AS sum_total_balance,
+       (SELECT SUM(balance) FROM accounts) AS accounts_balance
+FROM (
+    SELECT c.customer_id, COUNT(a.account_no) AS account_count,
+           COALESCE(SUM(a.balance), 0) AS total_balance
+    FROM customers AS c
+    LEFT JOIN accounts AS a ON a.customer_id = c.customer_id
+    GROUP BY c.customer_id
+) AS q;
 ```
 
 ```text
-예상 결과: 고객 수만큼 행이 나오고(계좌 없는 고객은 0개 / 0원), COUNT(*)가 아니라 COUNT(a.account_no)를 쓴다.
-실제 결과: 미실행
-검산 결과: 미실행 (실행하면 SUM(total_balance) = SELECT SUM(balance) FROM accounts 인지 확인)
+예상 결과: 고객 수(150명)만큼 행이 나오고, 계좌 없는 고객은 0개 / 0원으로 남는다.
+          LEFT JOIN이라 COUNT(*)가 아니라 COUNT(a.account_no)로 계좌를 센다.
+실제 결과: 고객 150행
+검산 결과: 고객별 계좌 수 합 232 = accounts 행 수 232 (일치)
+          고객별 잔액 합 3,400,963,033 = accounts 전체 잔액 3,400,963,033 (일치)
+          → JOIN 때문에 계좌가 중복되거나 빠진 곳이 없다.
 ```
 
 ## 12-2. 질문 2 SQL
@@ -640,11 +659,37 @@ FROM products AS p
 ORDER BY p.product_code;
 ```
 
+검산 SQL:
+
+```sql
+SELECT SUM(account_count) AS sum_accounts, (SELECT COUNT(*) FROM accounts) AS accounts_rows,
+       SUM(loan_count) AS sum_loans, (SELECT COUNT(*) FROM loans) AS loans_rows
+FROM (
+    SELECT p.product_code,
+           (SELECT COUNT(*) FROM accounts AS a WHERE a.product_code = p.product_code) AS account_count,
+           (SELECT COUNT(*) FROM loans AS l WHERE l.product_code = p.product_code) AS loan_count
+    FROM products AS p
+) AS q;
+```
+
 ```text
-예상 결과: 상품마다 한 행. accounts와 loans를 한 번에 JOIN하면 계좌 2개 × 대출 3건 = 6행으로 부풀기 때문에
+예상 결과: 상품마다 한 행(9개). accounts와 loans를 한 번에 JOIN하면 계좌 수 × 대출 수만큼 행이 부풀기 때문에
           각각 따로 센다(이번 과제 9번의 과대 집계와 같은 원리).
-실제 결과: 미실행
-검산 결과: 미실행 (실행하면 account_count 합 = accounts 행 수, loan_count 합 = loans 행 수 확인)
+실제 결과: 9행
+  D001  계좌 134 / 예치 2,695,875,550 / 대출 0
+  D002  계좌 16  / 예치   614,387,483 / 대출 0
+  D009  계좌 0   / 예치 0             / 대출 0   (가입 계좌가 없어도 0으로 남음)
+  L001  계좌 0 / 대출 13건 / 대출 잔액 143,311,115
+  L002  계좌 0 / 대출 14건 / 대출 잔액  20,415,346
+  L003  계좌 0 / 대출 4건  / 대출 잔액 322,551,002
+  S001  계좌 59 / 예치 65,800,000 / 대출 0
+  S002  계좌 11 / 예치 10,500,000 / 대출 0
+  S003  계좌 12 / 예치 14,400,000 / 대출 0
+검산 결과: 상품별 계좌 수 합 232 = accounts 행 수 232 (일치)
+          상품별 대출 건수 합 31 = loans 행 수 31 (일치)
+          상품별 예치 잔액 합 3,400,963,033 = 질문 1의 accounts 전체 잔액과 일치
+          대출 상품(L)에는 계좌가, 예금·적금 상품(D, S)에는 대출이 0건이라
+          "대출 상품으로 계좌 개설 금지, 예금 상품으로 대출 금지" 트리거 규칙과도 맞는다.
 ```
 
 ## 12-3. 질문 3 SQL
@@ -653,13 +698,27 @@ ORDER BY p.product_code;
 SELECT a.account_no
 FROM accounts AS a
 LEFT JOIN transactions AS t ON t.account_no = a.account_no
-WHERE t.id IS NULL;
+WHERE t.account_no IS NULL;
+```
+
+검산 SQL:
+
+```sql
+SELECT
+    (SELECT COUNT(*) FROM accounts AS a LEFT JOIN transactions AS t ON t.account_no = a.account_no
+      WHERE t.account_no IS NULL) AS no_txn_left_join,
+    (SELECT COUNT(*) FROM accounts AS a
+      WHERE NOT EXISTS (SELECT 1 FROM transactions AS t WHERE t.account_no = a.account_no)) AS no_txn_not_exists,
+    (SELECT COUNT(DISTINCT account_no) FROM transactions) AS accounts_with_txn,
+    (SELECT COUNT(*) FROM accounts) AS accounts_rows;
 ```
 
 ```text
 예상 결과: 거래가 없는 계좌의 번호 목록 (0행일 수도 있다)
-실제 결과: 미실행
-검산 결과: 미실행 (같은 질문을 NOT EXISTS로 써서 결과가 같은지, 전체 계좌 수와 맞는지 확인)
+실제 결과: 4개 계좌
+검산 결과: LEFT JOIN 방식 4 = NOT EXISTS 방식 4 (일치)
+          거래 있는 계좌 228 + 거래 없는 계좌 4 = 전체 계좌 232 (일치)
+          → 이번 과제 6번(신청이 없는 학생 찾기)과 같은 방식으로 두 방법의 결과가 같았다.
 ```
 
 ---
